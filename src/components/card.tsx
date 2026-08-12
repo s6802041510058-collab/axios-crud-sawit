@@ -1,101 +1,146 @@
-
 import { Link } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import api from "../utils/crud-api";
 
-export default function Card(props) {
+type Phone = {
+  id: string;
+  name: string;
+  sect: string;
+  tel: string;
+};
+
+type CardProps = {
+  phone: Phone;
+  refresh: () => void;
+};
+
+export default function Card({ phone, refresh }: CardProps) {
 
   const delPhone = async (id: string) => {
-    console.log("Delete phone with id:", id);
-        try {
-            const res = await api.delete('phones/' + id);
-            props.refresh();
-            console.log(res);
-        } catch(err) {
-            console.log(err);
-        }
-/*
-    Alert.alert(
-      "Are you sure?", // Title
-      "Do you really want to delete this file?", // Message
-      [
-        {
-          //text: "Cancel",
-          //onPress: () => console.log("Cancel Pressed"),
-          //style: "cancel" // Applies default cancel styling (iOS only)
-        },
-        { 
-          text: "Delete", 
-          onPress: () => console.log("Delete Pressed"),
-          style: "destructive" // Applies red text styling (iOS only)
-        }
-      ],
-      { cancelable: true } // Allows closing the popup by tapping outside (Android only)
-    );
-    */
+    const executeDelete = async () => {
+      try {
+        await api.delete(`phones/${id}`);
+        refresh();
+      } catch (err) {
+        console.log("Error deleting phone:", err);
+        alert("ไม่สามารถลบข้อมูลได้");
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      const confirmed = window.confirm(`คุณต้องการลบข้อมูลของ "${phone.name}" ใช่หรือไม่?`);
+      if (confirmed) {
+        await executeDelete();
+      }
+    } else {
+      Alert.alert(
+        "ยืนยันการลบ",
+        `คุณต้องการลบข้อมูลของ "${phone.name}" ใช่หรือไม่?`,
+        [
+          { text: "ยกเลิก", style: "cancel" },
+          { text: "ลบข้อมูล", style: "destructive", onPress: executeDelete },
+        ],
+        { cancelable: true }
+      );
+    }
   };
 
-    return (
-        <View style={styles.container} key={props.phone.id}>
-          <View style={styles.text}>
-            <Text style={styles.text}>{props.phone.name}</Text>
-            <Text style={styles.text}>{props.phone.sect}</Text>
-            <Text style={styles.text}>Tel No.: {props.phone.tel}</Text>
-          </View>
-          <View style={{flexDirection: 'row'}}>
-              <Link href={{
-                pathname: "/editPhone",
-                params: { 
-                    id: props.phone.id, 
-                    name:  props.phone.name,
-                    sect: props.phone.sect,
-                    tel: props.phone.tel,
-                  },
-                }}            
-                push style={{backgroundColor: 'yellow', padding: 10,
-                    margin: 5, borderRadius: 5,}}>
-                    <Text style={{
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'black',
-                      fontWeight: 'bold',
-                      textAlign: 'center',
-                    }}>Edit</Text>
-            </Link>
-            <TouchableOpacity onPress={()=>delPhone(props.phone.id)}
-               style={{backgroundColor: 'red', padding: 10,
-                    margin: 5, borderRadius: 5,}}>
-                <Text
-                  style={{padding: 5, margin: 5, borderRadius: 5, color: 'white', fontWeight: 'bold', textAlign: 'center',}}>
-                    Delete
-                </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-    )
+  return (
+    <View style={styles.container}>
+      <View style={styles.textContainer}>
+        <Text style={styles.nameText}>👤 {phone.name}</Text>
+        <Text style={styles.subText}>🏢 Section: {phone.sect}</Text>
+        <Text style={styles.subText}>📞 Tel: {phone.tel}</Text>
+      </View>
+
+      <View style={styles.actionGroup}>
+        <Link
+          href={{
+            pathname: "/editPhone",
+            params: { 
+              id: phone.id, 
+              name: phone.name,
+              sect: phone.sect,
+              tel: phone.tel,
+            },
+          }}
+          push
+          asChild
+        >
+          <TouchableOpacity style={styles.editButton}>
+            <Text style={styles.editButtonText}>Edit</Text>
+          </TouchableOpacity>
+        </Link>
+
+        <TouchableOpacity 
+          onPress={() => delPhone(phone.id)}
+          style={styles.deleteButton}
+        >
+          <Text style={styles.deleteButtonText}>Delete</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
 }
+
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: "center",
-    justifyContent:"space-between",
-    borderRadius: 10,
-    padding: 5,
-    marginVertical: 5,
-    marginHorizontal: 20,
-    backgroundColor: '#47F',
+    justifyContent: "space-between",
+    borderRadius: 15,
+    padding: 15,
+    marginVertical: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)', // สีขาวใสบางๆ มินิมอล
+    borderWidth: 1,
+    borderColor: '#DCD0FF', // ขอบม่วงพาสเทล
+    // เงาสำหรับ Mobile
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    // เงาสำหรับ Android
+    elevation: 2,
   },
-  list: {
-    backgroundColor: '#47F',
-    padding: 10,
-    margin: 5,
-    borderRadius: 10,
-    borderColor: 'red',
+  textContainer: {
+    flex: 1,
+    marginRight: 10,
+  },
+  nameText: {
+    color: '#333',
+    fontSize: 17,
+    fontWeight: 'bold',
+  },
+  subText: {
+    color: '#666',
+    fontSize: 14,
+    marginTop: 4,
+  },
+  actionGroup: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
   },
-  text: {
+  editButton: {
+    backgroundColor: '#FFD700', // สีเหลืองทอง มินิมอล
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  editButtonText: {
+    color: '#333',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  deleteButton: {
+    backgroundColor: '#FF3B30', // สีแดง มินิมอล
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  deleteButtonText: {
     color: 'white',
-    fontSize: 18,
-  }
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
 });

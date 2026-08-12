@@ -1,0 +1,17 @@
+{
+  "phones": [
+    {
+      "id": "1",
+      "name": "John Doe",
+      "sect": "CED",
+      "tel": "0812345678"
+    },
+    {
+      "id": "Zv0MYO0rfoo",
+      "name": "Sawit Sridara",
+      "sect": "TCT",
+      "tel": "0996296350"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}
